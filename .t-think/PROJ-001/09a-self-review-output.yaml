@@ -1,0 +1,103 @@
+# Structured Self-Review Output - PROJ-001
+# Reviewer: t-reviewer (fresh-context, read-only)
+# Date: 2026-07-21
+
+verdict: "PASS_WITH_FINDINGS"
+overall_assessment: >
+  Source changes are correct and match approved sketches. Test file has
+  conformance deviations in file path, test code style, and missing cases.
+
+test_results:
+  total: 108
+  passed: 108
+  failed: 0
+  expect_calls: 324
+  raw_captures_tests: 7
+  backward_compat: true
+
+findings:
+  - id: "F-001"
+    severity: minor
+    category: conformance
+    title: "Test file path deviation"
+    description: "File at tests/raw-captures.test.ts instead of approved tests/raw-captures/raw-captures.test.ts"
+    affected_items: ["CHK-003", "CHK-004", "CHK-005", "CHK-006"]
+    recommendation: "Accept as-is; flat file is consistent with project conventions."
+
+  - id: "F-002"
+    severity: moderate
+    category: conformance
+    title: "Test code non-conformance"
+    description: "Primary path test uses conditional guard instead of direct assertions; missing expectTypeOf, result.match, and result.isMatch direct assertions."
+    affected_items: ["CHK-003"]
+    recommendation: "Align with approved test code: use non-null assertions and direct assertions."
+
+  - id: "F-003"
+    severity: minor
+    category: coverage
+    title: "Missing test case: multi-capture failure"
+    description: "Multi-capture failed match test (TC-08 from checklist) is not implemented."
+    affected_items: ["CHK-005"]
+    recommendation: "Add the missing test for completeness."
+
+  - id: "F-004"
+    severity: minor
+    category: coverage
+    title: "Generic mismatch test variation"
+    description: "Test does not verify declared-but-absent property is undefined as spec requires."
+    affected_items: ["CHK-004"]
+    recommendation: "Assert that declared-but-unmatched property is undefined."
+
+  - id: "F-005"
+    severity: trivial
+    category: documentation
+    title: "Test comment labeling error"
+    description: "All tests labeled as CHK-005* regardless of actual CHK origin."
+    affected_items: ["CHK-003", "CHK-004", "CHK-005", "CHK-006"]
+    recommendation: "Correct comments to match actual CHK sources."
+
+  - id: "F-006"
+    severity: low
+    category: robustness
+    title: "Vacuously-passing test risk"
+    description: "Conditional guard pattern (if result.isMatch) can pass silently on unexpected failure."
+    affected_items: ["CHK-003", "CHK-004", "CHK-005", "CHK-006"]
+    recommendation: "Replace conditional guards with direct assertions."
+
+checklist_verification:
+  - chk_id: "CHK-001"
+    status: PASS
+    notes: "else-if branch for raw node parsing matches approved sketch exactly."
+  - chk_id: "CHK-002"
+    status: PASS
+    notes: "Safety net with Set+Object.keys matches approved sketch exactly."
+  - chk_id: "CHK-003"
+    status: PASS_WITH_FINDINGS
+    notes: "Test exists but differs from approved code (F-002, F-005, F-006)."
+  - chk_id: "CHK-004"
+    status: PASS_WITH_FINDINGS
+    notes: "Tests exist but generic-mismatch scenario differs (F-004)."
+  - chk_id: "CHK-005"
+    status: PASS_WITH_FINDINGS
+    notes: "Single failure test present; multi-capture missing (F-003)."
+  - chk_id: "CHK-006"
+    status: PASS_WITH_FINDINGS
+    notes: "Composite tests present with style deviations (F-006)."
+  - chk_id: "CHK-007"
+    status: PASS
+    notes: "Full suite: 108 pass, 0 fail, backward compatible."
+
+scope_assessment:
+  files_modified:
+    - path: "src/core/builder.ts"
+      change: "MODIFY lines 141-148 and 232-238"
+  files_created:
+    - path: "tests/raw-captures.test.ts"
+      note: "Instead of approved tests/raw-captures/raw-captures.test.ts"
+  scope_violations: "None"
+
+semantic_decisions:
+  new_decisions: "None"
+  notes: "All behavior follows approved Option B + M5 approach."
+
+proposed_next_state: "READY_FOR_TECHNICAL_REVIEW"

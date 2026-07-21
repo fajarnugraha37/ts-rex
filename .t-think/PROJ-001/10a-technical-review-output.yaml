@@ -1,0 +1,156 @@
+# Structured Technical Review Output - PROJ-001
+# Reviewer: t-reviewer (independent, read-only, adversarial context)
+# Date: 2026-07-21
+
+verdict: "APPROVED_WITH_FINDINGS"
+overall_assessment: >
+  Source changes correctly implement approved Option B + M5 approach.
+  All 108 tests pass with no regressions. 6 findings identified:
+  1 medium (test robustness), 3 low (test coverage), 2 info (conformance/performance).
+  No blocking issues. Safe for production.
+
+test_results:
+  total: 108
+  passed: 108
+  failed: 0
+  expect_calls: 324
+  raw_captures_tests: 7
+  backward_compat: true
+
+evidence_challenges:
+  - challenge_id: "EC-01"
+    target_claim: "Self-Review F-006: Conditional guard pattern can pass silently on unexpected failure"
+    challenge_type: "Severity overstatement"
+    analysis: >
+      The claim is technically correct but overstated. All 7 tests use deterministic
+      pattern-input pairs where match outcome is guaranteed. The conditional guards
+      are not vacuously-passing in practice. The real risk is a maintenance hazard,
+      not a current correctness issue.
+    result: "CLAIM_VALID_BUT_OVERSTATED — severity should be Low, not Medium"
+
+  - challenge_id: "EC-02"
+    target_claim: "Self-Review: Source changes match approved sketches exactly"
+    challenge_type: "Provenance inspection"
+    analysis: >
+      Variable names differ (rawCaptureRe -> rawRegex, m -> rawMatch, groupNamesSet -> groupSet).
+      Loop style differs (indexed for -> for...of in safety net).
+      TypeScript type annotation added (RegExpExecArray | null).
+      Functional behavior is identical but claim of 'exact match' is inaccurate.
+    result: "CLAIM_INACCURATE — should say 'functionally equivalent' not 'exactly matches'"
+
+findings:
+  - id: "TR-F-01"
+    severity: medium
+    category: test_robustness
+    title: "Vacuously-passing conditional guards"
+    description: >
+      All 7 tests use `if (result.isMatch) { expect(...) }` pattern instead of
+      direct assertions. If match outcome changes unexpectedly, tests pass vacuously.
+    affected_items: ["CHK-003", "CHK-004", "CHK-005", "CHK-006"]
+    evidence: "tests/raw-captures.test.ts lines 11, 21, 31, 42, 55, 69"
+    recommendation: >
+      Replace with non-null assertions and direct expect(result.isMatch).toBe(true/false),
+      consistent with existing test style in safety_and_race_conditions.test.ts
+
+  - id: "TR-F-02"
+    severity: low
+    category: test_coverage
+    title: "Unused expectTypeOf import"
+    description: >
+      expectTypeOf is imported from expect-type but never used in any test.
+      Approved checklist (CHK-003) requires compile-time type assertions.
+    affected_items: ["CHK-003"]
+    evidence: "tests/raw-captures.test.ts line 2 (import), no usage in file"
+    recommendation: "Add expectTypeOf(result.id).toEqualTypeOf<string>() to primary path test"
+
+  - id: "TR-F-03"
+    severity: low
+    category: test_coverage
+    title: "Missing multi-capture failed-match test"
+    description: >
+      Approved checklist specifies TC-08: multiple raw captures on failed match
+      all undefined. Not implemented.
+    affected_items: ["CHK-005"]
+    evidence: "tests/raw-captures.test.ts — only single-capture failure test exists"
+    recommendation: "Add test: raw<{a:string;b:string}>('(?<a>.)(?<b>.)') on empty string, assert both undefined"
+
+  - id: "TR-F-04"
+    severity: low
+    category: test_coverage
+    title: "Generic-mismatch test incomplete"
+    description: >
+      Test verifies actual capture is populated but does not verify that
+      declared-but-wrong property is undefined.
+    affected_items: ["CHK-004"]
+    evidence: "tests/raw-captures.test.ts lines 27-35"
+    recommendation: "Add expect((result as any).wrong).toBeUndefined()"
+
+  - id: "TR-F-05"
+    severity: info
+    category: conformance
+    title: "Test file path deviation"
+    description: >
+      File at tests/raw-captures.test.ts instead of approved
+      tests/raw-captures/raw-captures.test.ts. Acceptable — consistent with
+      project conventions.
+    affected_items: ["CHK-003", "CHK-004", "CHK-005", "CHK-006"]
+    recommendation: "Accept as-is"
+
+  - id: "TR-F-06"
+    severity: info
+    category: performance
+    title: "Set recreated on every match in hot path"
+    description: >
+      const groupSet = new Set(groupNames) is created fresh inside MatchResultClass
+      constructor on every match. For global matches with many iterations, this
+      creates unnecessary GC pressure.
+    affected_items: ["CHK-002"]
+    evidence: "src/core/builder.ts line 233"
+    recommendation: >
+      Move Set creation outside constructor (compute once in compile(),
+      capture in closure). Minor optimization, not a bug.
+
+checklist_verification:
+  - chk_id: "CHK-001"
+    status: PASS
+    notes: "else-if branch for raw node parsing correctly implemented. Variable names differ from sketch but functionally equivalent."
+
+  - chk_id: "CHK-002"
+    status: PASS
+    notes: "Safety net with Set+Object.keys correctly implemented. Uses for...of instead of indexed for loop. Set recreated on every match (TR-F-06)."
+
+  - chk_id: "CHK-003"
+    status: PASS_WITH_FINDINGS
+    notes: "Test exists but uses conditional guards (TR-F-01), missing expectTypeOf (TR-F-02), missing result.isMatch/match assertions."
+
+  - chk_id: "CHK-004"
+    status: PASS_WITH_FINDINGS
+    notes: "Tests exist but generic-mismatch test incomplete (TR-F-04), conditional guards (TR-F-01)."
+
+  - chk_id: "CHK-005"
+    status: PASS_WITH_FINDINGS
+    notes: "Single failure test present. Multi-capture failure missing (TR-F-03). Conditional guards (TR-F-01)."
+
+  - chk_id: "CHK-006"
+    status: PASS_WITH_FINDINGS
+    notes: "Composite tests present with conditional guards (TR-F-01)."
+
+  - chk_id: "CHK-007"
+    status: PASS
+    notes: "Full suite: 108 pass, 0 fail, backward compatible."
+
+scope_assessment:
+  files_modified:
+    - path: "src/core/builder.ts"
+      change: "MODIFY lines 141-148 (add raw branch) and 232-238 (add safety net)"
+      notes: "Also removes old comment block about raw nodes not being parsed"
+  files_created:
+    - path: "tests/raw-captures.test.ts"
+      note: "86 lines, 7 tests. Flat file instead of subdirectory."
+  scope_violations: "None"
+
+semantic_decisions:
+  new_decisions: "None"
+  notes: "All behavior follows approved Option B + M5 approach. No new semantic decisions introduced."
+
+proposed_next_state: "READY_FOR_VERIFICATION"

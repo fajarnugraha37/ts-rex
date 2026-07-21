@@ -1,0 +1,129 @@
+# Investigation Delegation Packet
+# Request ID: PROJ-001
+# Phase: PROBLEM_ALIGNMENT -> INVESTIGATION
+
+investigation_id: INV-PROJ-001
+phase: INVESTIGATION
+gate_status: IN_PROGRESS
+
+problem_alignment_reference:
+  artifact: ".t-think/PROJ-001/problem-alignment.md"
+  state_file: ".t-think/PROJ-001/state.yaml"
+  request_id: PROJ-001
+  approval:
+    approved: true
+    approver: human
+    timestamp: "2026-07-21T10:20:00Z"
+
+normalized_problem_elements:
+  concise_statement: >
+    Verifikasi apakah generic type parameter <NewCaptures> pada method
+    RegexBuilder.raw<NewCaptures>(str) secara konsisten direpresentasikan
+    antara TypeScript type inference dan runtime MatchResult object
+    yang dikembalikan oleh .exec().
+
+  expected_behavior:
+    - Setiap key di NewCaptures harus muncul sebagai property di result .exec()
+    - Tipe property adalah string (saat isMatch: true)
+
+  constraints:
+    - Backward compatible
+    - Zero runtime dependencies
+    - No public API signature changes
+    - Do not assume implementation is defective
+
+  acceptance_signals:
+    - Test yang lulus memverifikasi property existence + type correctness
+
+investigation_objectives:
+  primary:
+    - id: OBJ-1
+      description: "Reproduce behavior .raw<T>() — lacak dari type definition hingga runtime execution"
+      questions:
+        - "Bagaimana .raw<NewCaptures>(str) didefinisikan di tipe (interface)?"
+        - "Bagaimana implementasi .raw() di RegexBuilder class?"
+        - "Apa AST node yang dihasilkan oleh .raw()?"
+        - "Bagaimana tipe NewCaptures di-merge ke TCaptures?"
+
+    - id: OBJ-2
+      description: "Lacak _extractCaptureNames() — apakah AST node tipe 'raw' diproses?"
+      questions:
+        - "Apa implementasi _extractCaptureNames() di builder.ts?"
+        - "Apakah node type 'raw' termasuk dalam iterasi?"
+        - "Apa konsekuensi jika node 'raw' dilewati?"
+
+    - id: OBJ-3
+      description: "Lacak compile() execution path — apakah capture dari .raw() masuk ke MatchResult?"
+      questions:
+        - "Bagaimana compile() memproses capture group names?"
+        - "Apakah ada perbedaan antara fast path (no captures) dan complex path?"
+        - "Bagaimana MatchResultClass meng-assign property dari match.groups?"
+        - "Apakah ada code path yang melewatkan capture dari .raw()?"
+
+    - id: OBJ-4
+      description: "Verifikasi dengan test — buat test case yang menggunakan .raw<T>() dan periksa type vs runtime"
+      questions:
+        - "Apakah test existing sudah mencakup .raw<T>() dengan captures?"
+        - "Buat test yang menggunakan .raw<{id: string}>() dan verifikasi result"
+        - "Apakah type inference dan runtime values cocok?"
+
+  secondary:
+    - id: OBJ-5
+      description: "Dokumentasi contract .raw<T>()"
+      questions:
+        - "Apa yang dijamin oleh public API?"
+        - "Apa batasan/limitation yang diketahui?"
+
+    - id: OBJ-6
+      description: "Identifikasi edge cases"
+      questions:
+        - "Apa yang terjadi jika .raw() digunakan dengan quantifiers (.optional(), .zeroOrMore())?"
+        - "Apa yang terjadi jika .raw() digunakan dengan flag global/sticky?"
+        - "Apa yang terjadi jika .raw() digunakan tanpa generic (default Record<string, never>)?"
+
+repository_and_environment:
+  repository:
+    path: "C:\\Users\\nugra\\workspace\\project\\.ai-driven-development\\rx"
+    module: "@fajarnugraha37/ts-rex"
+    language: TypeScript
+    runtime: Bun
+    test_framework: "bun test + expect-type"
+
+  commit: "current working tree"
+  branch: "main"
+  workspace_status: "unknown (verify during bootstrap)"
+
+  relevant_modules:
+    - "src/core/builder.ts"
+    - "src/core/types.ts"
+    - "src/index.ts"
+
+evidence_requirements:
+  required_coverage_dimensions:
+    - EXECUTION_PATH
+    - TYPE_SYSTEM
+    - TESTS_AND_CONTRACTS
+    - COMPATIBILITY
+
+  evidence_types:
+    - FACT (direct source observation)
+    - INFERENCE (derived from facts)
+    - ASSUMPTION (if needed, LOW confidence only)
+    - UNKNOWN (if evidence insufficient)
+
+read_write_policy:
+  default: read_only
+  allowed:
+    - "Read file contents (source, tests, config)"
+    - "Static search (grep, glob)"
+    - "Run tests (bun test)"
+    - "Write investigation artifacts to .t-think/PROJ-001/"
+  forbidden:
+    - "Modify source files"
+    - "Modify test files"
+    - "Modify configuration"
+    - "Run destructive commands"
+
+access_limitations:
+  - "Skill directory templates not accessible (permission restriction)"
+  - "Use inline templates instead"

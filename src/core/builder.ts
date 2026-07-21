@@ -138,13 +138,14 @@ export class RegexBuilder<
         if (match) {
           names.push(match[1]);
         }
+      } else if (node.type === 'raw' && node.value) {
+        // Parse raw string for named capture groups (?<name>...)
+        const rawRegex = /\(\?<([a-zA-Z_][a-zA-Z0-9_]*)>/g;
+        let rawMatch: RegExpExecArray | null;
+        while ((rawMatch = rawRegex.exec(node.value)) !== null) {
+          names.push(rawMatch[1]);
+        }
       }
-      // raw node escape hatch allows manual captures via generic type, but we can't reliably
-      // extract names from the raw string without parsing it, which we explicitly avoid.
-      // If a user uses `.raw<{foo: string}>('(?<foo>...)')`, it will execute and work at runtime 
-      // but won't be mapped by this exact automated list. They'll have to use `match.groups.foo` manually
-      // if it falls back to native groups object, or we rely on the Proxy/Getter fallback.
-      // Wait, we can safely just extract from the AST structure we control.
       
       if (node.children) {
         names.push(...this._extractCaptureNames(node.children));
@@ -227,6 +228,13 @@ export class RegexBuilder<
             for (let i = 0; i < groupNames.length; i++) {
               const name = groupNames[i];
               this[name] = raw.groups[name];
+            }
+            // Safety net: copy match.groups properties not in groupNames
+            const groupSet = new Set(groupNames);
+            for (const key of Object.keys(raw.groups)) {
+              if (!groupSet.has(key)) {
+                this[key] = raw.groups[key];
+              }
             }
           } else {
              for (let i = 0; i < groupNames.length; i++) {

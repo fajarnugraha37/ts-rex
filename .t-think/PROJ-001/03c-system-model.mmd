@@ -1,0 +1,126 @@
+flowchart TD
+    %% Style definitions
+    classDef component fill:#e1f5fe,stroke:#0288d1,stroke-width:2px
+    classDef type fill:#e8f5e9,stroke:#388e3c,stroke-width:2px
+    classDef behavior fill:#fff3e0,stroke:#f57c00,stroke-width:2px
+    classDef intended fill:#fce4ec,stroke:#d32f2f,stroke-width:2px
+    classDef gap fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+    classDef invariant fill:#f5f5f5,stroke:#616161,stroke-width:1px,stroke-dasharray: 5 5
+    classDef dataflow fill:#e0f7fa,stroke:#00838f,stroke-width:1px
+
+    %% Components
+    subgraph Components["Components"]
+        MDL001[RegexBuilder&lt;TCaptures, TFlags&gt;]:::component
+        MDL003[_extractCaptureNames]:::component
+        MDL004[compile]:::component
+        MDL005[MatchResultClass]:::component
+        MDL013[Capture AST Node]:::component
+        MDL014[Raw AST Node]:::component
+    end
+
+    %% Type System
+    subgraph TypeSystem["Type System"]
+        MDL006[SingleMatch&lt;TCaptures&gt;]:::type
+        MDL007[FailedMatch&lt;TCaptures&gt;]:::type
+        MDL008[TCaptures]:::type
+        MDL009[NewCaptures]:::type
+        MDL010[TCaptures &amp; NewCaptures]:::type
+    end
+
+    %% Data Flow
+    subgraph DataFlow["Data Flow"]
+        MDL011[groupNames]:::dataflow
+        MDL012[_buildPattern]:::dataflow
+        MDL031[Capture Name Flow]:::dataflow
+        MDL032[Capture Value Flow]:::dataflow
+        MDL033[Type Parameter Flow]:::dataflow
+    end
+
+    %% Actual Behavior
+    subgraph Actual["Actual Behavior"]
+        MDL015[Type infers raw captures correctly]:::behavior
+        MDL016[_extractCaptureNames skips raw nodes]:::behavior
+        MDL017[groupNames excludes raw captures]:::behavior
+        MDL018[Fast path: no capture props]:::behavior
+        MDL019[Complex path: only groupNames]:::behavior
+        MDL020[Native RegExp captures raw groups]:::behavior
+        MDL021[Runtime MatchResult omits raw captures]:::behavior
+    end
+
+    %% Intended Behavior
+    subgraph Intended["Intended Behavior"]
+        MDL024[Intended: Property existence]:::intended
+        MDL025[Intended: Type correctness]:::intended
+        MDL026[Intended: Type-runtime consistency]:::intended
+    end
+
+    %% Gap
+    subgraph Gap["Behavior Gap"]
+        MDL027[Type-Runtime Consistency Gap]:::gap
+    end
+
+    %% Invariants
+    subgraph Invariants["Invariants"]
+        MDL028[AST type determines extraction]:::invariant
+        MDL029[groupNames drives MatchResult]:::invariant
+        MDL030[Raw string opacity]:::invariant
+    end
+
+    %% Relations - Component flows
+    MDL001 -->|"raw() produces"| MDL014
+    MDL001 -->|"capture() produces"| MDL013
+    MDL001 -->|"holds chunks[]"| MDL014
+    MDL001 -->|"holds chunks[]"| MDL013
+    MDL001 -->|"registers"| MDL009
+    MDL001 -->|"produces"| MDL010
+
+    MDL004 -->|"calls"| MDL003
+    MDL004 -->|"calls"| MDL012
+    MDL004 -->|"branches on"| MDL011
+    MDL004 -->|"contains"| MDL005
+
+    MDL003 -->|"extracts from"| MDL013
+    MDL003 -->|"ignores"| MDL014
+    MDL003 -->|"produces"| MDL011
+
+    MDL005 -->|"iterates"| MDL011
+
+    MDL012 -->|"serializes"| MDL014
+    MDL012 -->|"serializes"| MDL013
+
+    MDL014 -->|"flows into"| MDL012
+
+    %% Type flows
+    MDL009 -->|"intersects"| MDL010
+    MDL008 -->|"intersects"| MDL010
+    MDL010 -->|"flows into"| MDL006
+    MDL010 -->|"flows into"| MDL007
+
+    %% Actual behavior causal chain
+    MDL016 -->|"explains"| MDL017
+    MDL017 -->|"explains"| MDL011
+    MDL011 -->|"causes"| MDL021
+    MDL018 -.->|"or"| MDL021
+    MDL019 -->|"via"| MDL021
+    MDL015 -->|"correct but"| MDL027
+    MDL021 -->|"shows"| MDL027
+
+    %% Gap relations
+    MDL027 -->|"contradicts"| MDL024
+    MDL027 -->|"contradicts"| MDL025
+    MDL027 -->|"contradicts"| MDL026
+    MDL020 -->|"but"| MDL021
+
+    %% Invariant enforcement
+    MDL028 -->|"enforces"| MDL016
+    MDL029 -->|"enforces"| MDL019
+    MDL030 -->|"describes"| MDL014
+
+    %% Data flows
+    MDL031 -->|"traces"| MDL011
+    MDL032 -->|"traces"| MDL005
+    MDL033 -->|"traces"| MDL010
+
+    %% Type-runtime split
+    MDL015 -->|"type-level"| MDL010
+    MDL016 -->|"runtime"| MDL011

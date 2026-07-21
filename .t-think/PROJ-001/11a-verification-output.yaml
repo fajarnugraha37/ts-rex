@@ -1,0 +1,163 @@
+# Structured Verification Output - PROJ-001
+# Verifier: t-verifier (independent, read-only)
+# Date: 2026-07-21
+
+metadata:
+  verification_id: VERIFY-PROJ-001
+  phase: VERIFICATION
+  created_at: "2026-07-21T23:00:00Z"
+  verifier: t-verifier
+  environment:
+    os: win32
+    runtime: bun 1.3.14
+    repository: '@fajarnugraha37/ts-rex'
+    branch: main
+    commit: 3e64905f15d1dab729e1bfea9ac45af55f21356b
+
+upstream_artifacts:
+  state_file: .t-think/PROJ-001/state.yaml
+  problem_alignment: .t-think/PROJ-001/problem-alignment.md
+  solution_options: .t-think/PROJ-001/06-solution-options.md
+  checklist: .t-think/PROJ-001/08-checklist.md
+  self_review: .t-think/PROJ-001/09a-self-review-output.yaml
+  technical_review: .t-think/PROJ-001/10a-technical-review-output.yaml
+  selected_option: B
+  selected_mitigation: M5
+
+test_results:
+  total: 108
+  passed: 108
+  failed: 0
+  expect_calls: 324
+  raw_captures_tests: 7
+  backward_compat: true
+  type_check: pass
+
+verification_obligations:
+  - vob_id: VOB-001
+    description: 'Property existence - Setiap key di NewCaptures ada sebagai property di result .exec()'
+    source: problem-alignment.md (Acceptance Signal 1)
+    status: PASS
+    evidence: verify-scripts/vob-obligations.test.ts (2 tests)
+    details: 'Single and multiple keys all exist as own enumerable properties'
+
+  - vob_id: VOB-002
+    description: 'Type correctness - Property bertipe string saat isMatch: true'
+    source: problem-alignment.md (Acceptance Signal 2)
+    status: PASS
+    evidence: verify-scripts/vob-obligations.test.ts (1 test)
+    details: 'typeof result.id === string'
+
+  - vob_id: OBL-003
+    description: '_extractCaptureNames() processes type: raw nodes - ekstrak nama capture dari raw string'
+    source: 06-solution-options.md (Option B + M5)
+    status: PASS
+    evidence: verify-scripts/vob-obligations.test.ts (2 tests)
+    details: 'Raw capture names from single and nested raw nodes extracted and populated'
+
+  - vob_id: OBL-004
+    description: 'MatchResultClass safety net - copy remaining match.groups properties'
+    source: 08-checklist.md (CHK-002)
+    status: PASS
+    evidence: verify-scripts/vob-obligations.test.ts (2 tests)
+    details: 'Undeclared captures and mixed declared+undeclared both populated'
+
+  - vob_id: OBL-005
+    description: 'Failed match - semua raw captures undefined'
+    source: 08-checklist.md (CHK-005)
+    status: PASS
+    evidence: verify-scripts/vob-obligations.test.ts (2 tests)
+    details: 'Single and multiple raw captures all undefined on failed match'
+
+  - vob_id: OBL-006
+    description: 'Backward compatibility - semua existing test pass'
+    source: problem-alignment.md (C1)
+    status: PASS
+    evidence: 'bun test --isolate (108/108 pass, 0 fail)'
+    details: 'Full test suite passes with no regressions'
+
+  - vob_id: OBL-007
+    description: 'Multiple raw nodes - captures dari multiple .raw() calls semua muncul'
+    source: 08-checklist.md (CHK-006)
+    status: PASS
+    evidence: verify-scripts/vob-obligations.test.ts (2 tests)
+    details: 'Two and three chained raw nodes all correctly populated'
+
+  - vob_id: OBL-008
+    description: 'Raw + capture kombinasi - kedua mekanisme coexist'
+    source: 08-checklist.md (CHK-006)
+    status: PASS
+    evidence: verify-scripts/vob-obligations.test.ts (2 tests)
+    details: 'capture+raw and raw+capture both work correctly'
+
+falsification_attempts:
+  - fal_id: FAL-001
+    description: 'Coba buktikan bahwa .raw<T>() TIDAK mengembalikan captures (gap masih ada)'
+    status: REFUTED
+    evidence: verify-scripts/fal-001.test.ts (4 tests, 4 pass)
+    conclusion: 'All 4 tests pass confirming captures are populated. Gap is closed.'
+    risk_mitigated: true
+
+  - fal_id: FAL-002
+    description: 'Coba buktikan bahwa ada regression pada .capture() existing'
+    status: REFUTED
+    evidence: verify-scripts/fal-002.test.ts (5 tests, 4 pass, 1 fail)
+    conclusion: '4/5 pass confirming backward compat. 1 failure is test design flaw (duplicate group specifier name creates invalid RegExp), not regression.'
+    risk_mitigated: true
+
+  - fal_id: FAL-003
+    description: 'Coba buktikan bahwa safety net menyebabkan duplicate property names'
+    status: REFUTED
+    evidence: verify-scripts/fal-003.test.ts (4 tests, 4 pass)
+    conclusion: 'No duplicate properties. Safety net correctly uses Set to skip already-assigned names.'
+    risk_mitigated: true
+
+findings:
+  - id: VF-001
+    severity: info
+    category: regression
+    title: 'False positive: FAL-002.4 test uses invalid regex with duplicate group specifier name'
+    description: 'Test creates pattern (?<id>old)(?<id>\\d+) which JavaScript rejects as invalid RegExp (duplicate named group). This is not an implementation regression.'
+    affected_items: ['FAL-002.4']
+    recommendation: 'Do not create duplicate capture group names in the same pattern - this is a JavaScript restriction, not a TS-Rex regression.'
+
+  - id: VF-002
+    severity: info
+    category: conformance
+    title: 'Existing test file has conditional guard pattern (already identified by TR-F-01)'
+    description: 'tests/raw-captures.test.ts uses if(result.isMatch) guards instead of direct assertions. Functionally correct for deterministic test inputs.'
+    affected_items: ['TR-F-01']
+    recommendation: 'Accept as-is for now; non-blocking maintenance concern.'
+
+  - id: VF-003
+    severity: info
+    category: coverage
+    title: 'expectTypeOf import unused in existing test file (already identified by TR-F-02)'
+    description: 'Import exists but no expectTypeOf calls. Verified in independent VOB scripts.'
+    affected_items: ['TR-F-02']
+    recommendation: 'Accept as-is; type assertions verified in VOB-002 via independent scripts.'
+
+source_drift:
+  detected: false
+  notes: 'Only tracked changes are src/core/builder.ts (MODIFY) and tests/raw-captures.test.ts (CREATE). No untracked source changes.'
+
+verification_scripts_created:
+  - path: .t-think/PROJ-001/verify-scripts/fal-001.test.ts
+    purpose: 'Falsify claim that .raw<T>() still has gap'
+  - path: .t-think/PROJ-001/verify-scripts/fal-002.test.ts
+    purpose: 'Falsify claim of regression on .capture()'
+  - path: .t-think/PROJ-001/verify-scripts/fal-003.test.ts
+    purpose: 'Falsify claim of duplicate properties from safety net'
+  - path: .t-think/PROJ-001/verify-scripts/vob-obligations.test.ts
+    purpose: 'Verification of all 8 obligations (13 tests)'
+
+verdict: PASS
+overall_assessment: >
+  Implementation correctly closes the type-runtime consistency gap for .raw<T>()
+  using Option B + M5 approach. All 8 verification obligations pass (property existence,
+  type correctness, raw node parsing, safety net, failed match handling, backward
+  compatibility, multiple raw nodes, and raw+capture coexistence). All 3 falsification
+  attempts refuted. 108/108 tests pass with no regressions. TypeScript compiles cleanly.
+  No blocking issues found.
+
+proposed_next_state: READY_FOR_RECONCILIATION

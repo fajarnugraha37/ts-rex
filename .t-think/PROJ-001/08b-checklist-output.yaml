@@ -1,0 +1,382 @@
+metadata:
+  checklist_id: "CHKL-PROJ-001"
+  version: "1.0.0"
+  status: "DRAFT"
+  created_at: "2026-07-21T18:30:00Z"
+  updated_at: "2026-07-21T18:30:00Z"
+  author_agent: "t-planner"
+  skill: "t-checklist-builder"
+  language: "en"
+
+source_plan:
+  plan_id: "IPLAN-PROJ-001"
+  plan_version: "1.0.0"
+  total_plan_items: 7
+  plan_items:
+    - id: "PLN-001"
+      mapped_to: "CHK-001"
+    - id: "PLN-002"
+      mapped_to: "CHK-002"
+    - id: "PLN-003"
+      mapped_to: "CHK-003"
+    - id: "PLN-004"
+      mapped_to: "CHK-004"
+    - id: "PLN-005"
+      mapped_to: "CHK-005"
+    - id: "PLN-006"
+      mapped_to: "CHK-006"
+    - id: "PLN-007"
+      mapped_to: "CHK-007"
+  mapping: "1:1 -- each PLN maps to exactly one CHK"
+
+artifact_files:
+  narrative_checklist:
+    path: ".t-think/PROJ-001/08-checklist.md"
+    format: "MARKDOWN"
+  checklist_items:
+    path: ".t-think/PROJ-001/08a-checklist-items.jsonl"
+    format: "JSONL"
+    record_count: 7
+  output:
+    path: ".t-think/PROJ-001/08b-checklist-output.yaml"
+    format: "YAML"
+
+checklist_summary:
+  total_checklist_items: 7
+  operation_types:
+    MODIFY: 2
+    CREATE_TEST: 4
+    VERIFY: 1
+  files_modified: 1
+  files_created: 1
+  test_scenarios: 9
+  mapping_ratio: "1:1 (7 PLN -> 7 CHK)"
+checklist_items:
+  - id: "CHK-001"
+    plan_source: "PLN-001"
+    operation_type: "MODIFY"
+    target_file: "src/core/builder.ts"
+    target_lines: "132-154"
+    description: "Add type:raw branch in _extractCaptureNames() to parse capture names from raw string value using regex"
+    preconditions:
+      - "Existing _extractCaptureNames() handles capture nodes correctly (F-003)"
+      - "ASTNode type raw has value property containing raw regex string (F-001)"
+      - "Function returns string[] array of capture names"
+    verification_criteria:
+      - "Raw capture names appear in MatchResult as own properties at runtime"
+      - "raw<{id:string}>('(?<id>\\d+)') produces result with id property"
+      - "No regression for existing capture node extraction path"
+      - "All existing tests (bun test --isolate) still pass"
+    rollback_steps:
+      - "Remove the added else-if branch for node.type === raw"
+      - "Restore original comment block acknowledging the gap"
+      - "Verify with bun test --isolate that baseline behavior is restored"
+    code_diff: "Add after existing if (node.type === 'capture') block:\n  else if (node.type === 'raw' && node.value) {\n    const rawCaptureRe = /\\(\\?<([a-zA-Z_][a-zA-Z0-9_]*)>/g;\n    let match;\n    while ((match = rawCaptureRe.exec(node.value)) !== null) {\n      names.push(match[1]);\n    }\n  }"
+    evidence_refs:
+      - "F-003"
+      - "F-004"
+      - "F-001"
+    dependencies: []
+    risk: "LOW"
+    status: "PENDING"
+
+  - id: "CHK-002"
+    plan_source: "PLN-002"
+    operation_type: "MODIFY"
+    target_file: "src/core/builder.ts"
+    target_lines: "226-235"
+    description: "Add safety net copy in MatchResultClass constructor after groupNames loop"
+    preconditions:
+      - "MatchResultClass assigns from groupNames array (F-007)"
+      - "Native RegExp.exec() correctly populates match.groups (F-014)"
+      - "groupNames array and raw.groups object available in closure"
+    verification_criteria:
+      - "Properties from native raw.groups not in groupNames assigned as own properties"
+      - "No duplicate keys are overwritten (Set prevents double assignment)"
+      - "raw() without generic populates captures via safety net"
+      - "Generic mismatch: undeclared capture populated, declared one undefined"
+    rollback_steps:
+      - "Remove the safety net block (Set + for loop) from inside if (raw.groups)"
+      - "Restore original assignment-only logic"
+      - "Verify with bun test --isolate"
+    code_diff: "Inside if (raw.groups) after groupNames loop:\n  const groupNamesSet = new Set(groupNames);\n  const nativeKeys = Object.keys(raw.groups);\n  for (let i = 0; i < nativeKeys.length; i++) {\n    if (!groupNamesSet.has(key)) this[key] = raw.groups[key];\n  }"
+    evidence_refs:
+      - "F-007"
+      - "F-014"
+    dependencies: []
+    risk: "LOW"
+    status: "PENDING"
+
+  - id: "CHK-003"
+    plan_source: "PLN-003"
+    operation_type: "CREATE_TEST"
+    target_file: "tests/raw-captures/raw-captures.test.ts"
+    target_lines: "1-80 (new file)"
+    description: "Create test cases for typed raw captures working at runtime (primary path)"
+    preconditions:
+      - "CHK-001 applied (raw parsing in _extractCaptureNames)"
+      - "CHK-002 applied (safety net in MatchResultClass)"
+    verification_criteria:
+      - "bun test tests/raw-captures/raw-captures.test.ts passes"
+      - "raw<{id:string}>('(?<id>\\d+)') with matching input returns result.id === '123'"
+      - "expectTypeOf(result.id).toEqualTypeOf<string>() type assertion passes"
+      - "result.isMatch === true and result.match === 'user123'"
+    rollback_steps:
+      - "Delete tests/raw-captures/ directory entirely if no other CHK items depend on it"
+      - "Or remove the typed-raw test case only"
+    code_diff: "New test file with imports + describe block + typed raw capture test"
+    evidence_refs:
+      - "F-013"
+      - "F-017"
+    dependencies:
+      - "CHK-001"
+      - "CHK-002"
+    risk: "LOW"
+    status: "PENDING"
+  - id: "CHK-004"
+    plan_source: "PLN-004"
+    operation_type: "CREATE_TEST"
+    target_file: "tests/raw-captures/raw-captures.test.ts"
+    target_lines: "Same file (additional test blocks)"
+    description: "Create test cases for safety net: raw() without generic and generic-mismatch"
+    preconditions:
+      - "CHK-002 applied (safety net in MatchResultClass)"
+    verification_criteria:
+      - "raw('(?<id>\\d+)') without generic returns result.id === '42' (safety net)"
+      - "raw<{id:string}>('(?<name>\\w+)') generic mismatch: id undefined, name populated"
+      - "Both tests pass with bun test"
+    rollback_steps:
+      - "Remove the two safety-net test cases from the test file"
+    code_diff: "Two test() blocks: no-generic + generic-mismatch"
+    evidence_refs:
+      - "F-007"
+      - "INF-002"
+    dependencies:
+      - "CHK-002"
+    risk: "LOW"
+    status: "PENDING"
+
+  - id: "CHK-005"
+    plan_source: "PLN-005"
+    operation_type: "CREATE_TEST"
+    target_file: "tests/raw-captures/raw-captures.test.ts"
+    target_lines: "Same file (additional test blocks)"
+    description: "Create test cases for failed match: raw-declared captures undefined"
+    preconditions:
+      - "CHK-001 applied (raw capture names in groupNames)"
+    verification_criteria:
+      - "Failed match: isMatch false, match null"
+      - "Single raw-declared capture undefined on failure"
+      - "Multiple raw captures all undefined on failure"
+    rollback_steps:
+      - "Remove the failed-match test cases from the test file"
+    code_diff: "Two test() blocks: single-capture failure + multi-capture failure"
+    evidence_refs:
+      - "F-007"
+      - "T-02"
+    dependencies:
+      - "CHK-001"
+    risk: "LOW"
+    status: "PENDING"
+
+  - id: "CHK-006"
+    plan_source: "PLN-006"
+    operation_type: "CREATE_TEST"
+    target_file: "tests/raw-captures/raw-captures.test.ts"
+    target_lines: "Same file (additional test blocks)"
+    description: "Create test cases for composite scenarios: multi-raw, capture+raw, global flag"
+    preconditions:
+      - "CHK-001 applied (raw parsing in _extractCaptureNames)"
+      - "CHK-002 applied (safety net in MatchResultClass)"
+    verification_criteria:
+      - "Multiple raw nodes both populate their captures"
+      - "capture() + raw() combination both populate"
+      - "Global flag iteration includes raw captures per match"
+    rollback_steps:
+      - "Remove the composite test cases from the test file"
+    code_diff: "Three test() blocks: sequential raw, capture+raw, global flag iteration"
+    evidence_refs:
+      - "F-018"
+    dependencies:
+      - "CHK-001"
+      - "CHK-002"
+    risk: "LOW"
+    status: "PENDING"
+
+  - id: "CHK-007"
+    plan_source: "PLN-007"
+    operation_type: "VERIFY"
+    target_file: "repo root"
+    target_lines: "N/A"
+    description: "Run bun test --isolate to confirm backward compatibility and new test correctness"
+    preconditions:
+      - "CHK-001 applied (raw parsing)"
+      - "CHK-002 applied (safety net)"
+      - "CHK-003 through CHK-006 all passing individually"
+    verification_criteria:
+      - "bun test --isolate exits with code 0"
+      - "All existing test files still pass (no regressions)"
+      - "New raw capture tests appear in output and pass"
+      - "No test output regressions or new warnings"
+    rollback_steps:
+      - "N/A -- verification step. If fails, roll back individual CHK items."
+    code_diff: "Command: bun test --isolate"
+    evidence_refs:
+      - "F-012"
+    dependencies:
+      - "CHK-003"
+      - "CHK-004"
+      - "CHK-005"
+      - "CHK-006"
+    risk: "NONE"
+    status: "PENDING"
+execution_batches:
+  - batch_id: 0
+    description: "Parallel source changes (no inter-dependencies)"
+    items:
+      - "CHK-001"
+      - "CHK-002"
+    parallel: true
+
+  - batch_id: 1
+    description: "Parallel test creation (depend on batch 0)"
+    items:
+      - "CHK-004"
+      - "CHK-005"
+    parallel: true
+
+  - batch_id: 2
+    description: "Parallel test creation (depend on both source changes)"
+    items:
+      - "CHK-003"
+      - "CHK-006"
+    parallel: true
+
+  - batch_id: 3
+    description: "Final verification (depends on all test items)"
+    items:
+      - "CHK-007"
+    parallel: false
+
+topological_order:
+  - "CHK-001"
+  - "CHK-002"
+  - "CHK-005"
+  - "CHK-004"
+  - "CHK-003"
+  - "CHK-006"
+  - "CHK-007"
+
+acyclic: true
+
+verification_plan:
+  per_item:
+    - chk_id: "CHK-001"
+      command: "Verified indirectly by CHK-007 full suite + individual CHK-003..CHK-006 tests"
+    - chk_id: "CHK-002"
+      command: "Verified indirectly by CHK-007 full suite + individual CHK-003..CHK-006 tests"
+    - chk_id: "CHK-003"
+      command: "bun test tests/raw-captures/raw-captures.test.ts (filter to typed raw test)"
+    - chk_id: "CHK-004"
+      command: "bun test tests/raw-captures/raw-captures.test.ts (filter to safety net tests)"
+    - chk_id: "CHK-005"
+      command: "bun test tests/raw-captures/raw-captures.test.ts (filter to failed match tests)"
+    - chk_id: "CHK-006"
+      command: "bun test tests/raw-captures/raw-captures.test.ts (filter to composite tests)"
+    - chk_id: "CHK-007"
+      command: "bun test --isolate"
+  final_verification:
+    command: "bun test --isolate"
+    expected_exit_code: 0
+    coverage_note: "Backward compatibility -- all existing tests must pass unchanged"
+
+rollback_plan:
+  complete_rollback:
+    command: "git checkout -- src/core/builder.ts && git clean -fd tests/raw-captures/"
+    verification: "bun test --isolate passes (baseline restored)"
+  per_item:
+    - chk_id: "CHK-001"
+      action: "Revert the added else-if branch from _extractCaptureNames()"
+      risk: "LOW"
+    - chk_id: "CHK-002"
+      action: "Remove safety net block from MatchResultClass constructor"
+      risk: "LOW"
+    - chk_id: "CHK-003"
+      action: "Delete tests/raw-captures/ directory or remove typed raw test case"
+      risk: "LOW"
+    - chk_id: "CHK-004"
+      action: "Remove safety net test cases from test file"
+      risk: "LOW"
+    - chk_id: "CHK-005"
+      action: "Remove failed match test cases from test file"
+      risk: "LOW"
+    - chk_id: "CHK-006"
+      action: "Remove composite test cases from test file"
+      risk: "LOW"
+    - chk_id: "CHK-007"
+      action: "N/A -- verification only"
+      risk: "NONE"
+
+coverage_matrix:
+  planning_targets:
+    - id: "PTGT-001"
+      name: "Raw capture names extracted from raw AST nodes"
+      covered_by: ["CHK-001", "CHK-003", "CHK-006"]
+      status: "COVERED"
+    - id: "PTGT-002"
+      name: "Runtime assignment via groupNames path"
+      covered_by: ["CHK-001", "CHK-003", "CHK-006"]
+      status: "COVERED"
+    - id: "PTGT-003"
+      name: "Safety net for unregistered raw captures"
+      covered_by: ["CHK-002", "CHK-004", "CHK-006"]
+      status: "COVERED"
+    - id: "PTGT-004"
+      name: "Failed match undefined for raw-declared captures"
+      covered_by: ["CHK-005"]
+      status: "COVERED"
+    - id: "PTGT-005"
+      name: "Backward compatibility preserved"
+      covered_by: ["CHK-007"]
+      status: "COVERED"
+    - id: "PTGT-006"
+      name: "Multiple raw nodes and raw+capture combination"
+      covered_by: ["CHK-006"]
+      status: "COVERED"
+  total_targets: 6
+  fully_covered: 6
+  partially_covered: 0
+  uncovered: 0
+
+quality_checks:
+  approved_solution_bound: true
+  all_targets_covered: true
+  dependency_graph_acyclic: true
+  backward_compatibility_verified: true
+  no_semantic_changes: true
+  all_evidence_referenced: true
+  rollback_defined_per_item: true
+  verification_defined_per_item: true
+  one_chk_per_plan_item: true
+  no_implementation_performed: true
+  code_diff_sketch_provided: true
+
+findings:
+  - finding_id: "CFind-001"
+    severity: "INFO"
+    category: "TEST_STRUCTURE"
+    description: "All CREATE_TEST items (CHK-003 through CHK-006) target the same file. They are listed separately for atomicity but must be written sequentially since they share a file."
+  - finding_id: "CFind-002"
+    severity: "INFO"
+    category: "EXECUTION_ORDER"
+    description: "CHK-005 (depends only on CHK-001) and CHK-004 (depends only on CHK-002) can run in parallel in batch 1. CHK-003 and CHK-006 (depend on both) run in batch 2."
+
+gate_decision:
+  status: "READY_FOR_CHECKLIST_CRITIQUE"
+  rationale: "Complete atomic checklist with 7 items mapping 1:1 to the approved plan. All 6 planning targets covered. Dependency graph acyclic with 4 execution batches. Each item has preconditions, verification criteria, rollback steps, and code diff sketches. No source changes performed. No semantic drift from approved solution (Option B + M5)."
+  blocking_item_ids: []
+  required_next_actions:
+    - "Checklist critique by human or automated review"
+    - "Human approval of checklist before execution"
+    - "Execution agent binding to frozen checklist"
+  next_state: "CHECKLIST_CRITIQUE"

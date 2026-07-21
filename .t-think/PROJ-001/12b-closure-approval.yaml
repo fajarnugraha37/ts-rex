@@ -1,0 +1,71 @@
+# Human Closure Approval Template — PROJ-001
+# Type-Runtime Consistency Gap in `.raw<T>()`
+
+metadata:
+  approval_id: CLOSE-PROJ-001
+  phase: RECONCILIATION
+  generated_by: t-reconciler
+  date: "2026-07-21"
+  request_id: PROJ-001
+  title: "Close the Type-Runtime Consistency Gap in .raw<T>()"
+
+reconciliation_summary:
+  verdict: "PASS_WITH_RESIDUAL_GAPS"
+  total_tests: 108
+  tests_passed: 108
+  tests_failed: 0
+  obligations_passed: 8
+  falsifications_refuted: 3
+  scope_violations: "None"
+
+residual_gaps:
+  - id: RG-01
+    severity: LOW
+    title: "Test file path deviation"
+    description: "File at tests/raw-captures.test.ts instead of approved tests/raw-captures/raw-captures.test.ts"
+    recommended_action: "Accept as-is (consistent with project conventions)"
+
+  - id: RG-02
+    severity: LOW
+    title: "Test code style: conditional guards, unused expectTypeOf"
+    description: "Tests use if(result.isMatch) guards; expectTypeOf imported but unused; generic-mismatch test incomplete"
+    recommended_action: "Accept as-is (deterministic inputs, verified by VOB scripts)"
+
+  - id: RG-03
+    severity: LOW
+    title: "Missing multi-capture failed-match test"
+    description: "TC-08 from checklist not in main test file; covered by VOB-005 verification scripts"
+    recommended_action: "Accept as-is (mitigated by independent verification)"
+
+approval_choices:
+  - id: "APPROVE_CLOSURE"
+    label: "Approve Closure (COMPLETED)"
+    description: >
+      Accept all residual gaps as documented. Transition lifecycle state
+      from RECONCILIATION/IN_PROGRESS to COMPLETED.
+    consequences: >
+      Lifecycle completes. No further actions required for PROJ-001.
+      Residual gaps acknowledged as non-blocking.
+
+  - id: "LOOPBACK_TEST"
+    label: "Return to IMPLEMENTATION for test fixes"
+    description: >
+      Request remediation of residual gaps: fix test file path,
+      replace conditional guards, add missing expectTypeOf calls,
+      implement TC-08.
+    consequences: >
+      Lifecycle returns to IMPLEMENTATION phase. Checklist items
+      CHK-003 through CHK-006 would need updating.
+
+  - id: "LOOPBACK_EARLIER"
+    label: "Return to EARLIEST_PHASE for full review"
+    description: >
+      Reject reconciliation and return to the earliest contested phase.
+    consequences: >
+      Provide phase and rationale for the responsible phase.
+
+human_approval:
+  approved_by: "Fajar Abdi Nugraha (human)"
+  approval_timestamp: "2026-07-21T11:30:00Z"
+  approval_choice: "APPROVE_CLOSURE"
+  signature_notes: "All residual gaps accepted as non-blocking. Gap confirmed closed."

@@ -1,0 +1,13 @@
+problem_id,problem_element,evidence_ids,model_element_ids,model_relation_ids
+P1,Verify consistency between TypeScript type inference and runtime MatchResult for .raw<T>(),F-001,F-002,F-003,F-005,F-006,F-007,F-013,F-017,INF-001,MDL-001,MDL-003,MDL-004,MDL-005,MDL-006,MDL-008,MDL-009,MDL-010,MDL-015,MDL-016,MDL-017,MDL-021,MDL-027,REL-001,REL-004,REL-005,REL-006,REL-007,REL-008,REL-009,REL-010,REL-011,REL-012,REL-013,REL-014,REL-015,REL-016,REL-017,REL-018,REL-023
+P2,Property existence: each key in NewCaptures appears as property in result,F-013,F-015,F-018,INF-001,MDL-021,MDL-024,MDL-027,REL-013,REL-015,REL-018
+P3,Type correctness: property value is string when isMatch:true,F-013,F-014,F-018,MDL-020,MDL-021,MDL-025,MDL-027,REL-013,REL-015,REL-024,REL-025
+P4,Trace _extractCaptureNames() for raw AST node handling,F-003,F-004,MDL-003,MDL-013,MDL-014,MDL-016,MDL-028,REL-005,REL-006,REL-007,REL-019
+P5,Trace compile() execution path for raw captures,F-005,F-006,F-007,MDL-004,MDL-011,MDL-017,MDL-018,MDL-019,REL-004,REL-008,REL-009,REL-010,REL-020
+P6,Verify with tests: type vs runtime for .raw<T>(),F-013,F-015,F-017,F-018,MDL-015,MDL-021,MDL-022,MDL-023,MDL-027,REL-012,REL-013,REL-014,REL-015
+P7,Document public contract of .raw<T>(),F-011,MDL-023,MDL-024,MDL-025,MDL-026,REL-013
+P8,Identify edge cases,F-018,MDL-022,REL-025
+D1,Does _extractCaptureNames process raw AST nodes?,F-003,F-004,MDL-003,MDL-016,REL-007
+D2,How does .raw<T>() affect type of .exec() result?,F-001,F-002,F-017,MDL-006,MDL-009,MDL-010,MDL-015,MDL-033,REL-011,REL-012,REL-023,REL-026,REL-027
+D3,Is there a runtime code path that misses raw capture mapping?,F-005,F-006,F-007,MDL-004,MDL-005,MDL-011,MDL-017,MDL-018,MDL-019,REL-004,REL-008,REL-009,REL-010,REL-017,REL-018,REL-020
+D4,Are there edge cases with nested quantifiers + .raw()?,F-018,MDL-022,REL-025

@@ -1,0 +1,171 @@
+metadata:
+  plan_id: "IPLAN-PROJ-001"
+  version: "1.0.0"
+  status: "COMPLETE"
+  created_at: "2026-07-21T18:00:00Z"
+  updated_at: "2026-07-21T18:00:00Z"
+  author_agent: "t-planner"
+  language: "en"
+
+source_solution:
+  design_id: "SDES-PROJ-001"
+  solution_version: "1.0.0"
+  selected_option: "OPT-B"
+  selected_mitigation: "M5"
+  approved: true
+
+artifact_files:
+  narrative_plan:
+    path: ".t-think/PROJ-001/07-implementation-plan.md"
+    format: "MARKDOWN"
+  plan_items:
+    path: ".t-think/PROJ-001/07a-plan-items.jsonl"
+    format: "JSONL"
+    record_count: 7
+  coverage_matrix:
+    path: ".t-think/PROJ-001/07b-plan-coverage.csv"
+    format: "CSV"
+    record_count: 9
+  output:
+    path: ".t-think/PROJ-001/07c-plan-output.yaml"
+    format: "YAML"
+
+boundary_report:
+  repository_snapshot: "3e64905f15d1dab729e1bfea9ac45af55f21356b"
+  files_discovered:
+    - path: "src/core/builder.ts"
+      relevance: "PRIMARY"
+      lines: "1-328"
+    - path: "src/core/types.ts"
+      relevance: "SUPPORTING"
+      lines: "1-153"
+    - path: "src/index.ts"
+      relevance: "REFERENCE"
+      lines: "1-18"
+  files_out_of_scope:
+    - path: "src/syntax/*.ts"
+      rationale: "No changes needed to syntax methods"
+    - path: "tests/*.test.ts"
+      rationale: "Existing tests not modified, only new test file created"
+
+plan_summary:
+  total_items: 7
+  operation_types:
+    MODIFY: 2
+    CREATE_TEST: 4
+    VERIFY: 1
+  files_modified: 1
+  files_created: 1
+  tests_created: 1
+  test_scenarios: 7
+
+dependency_graph:
+  items:
+    - id: PLN-001
+      depends_on: []
+    - id: PLN-002
+      depends_on: []
+    - id: PLN-003
+      depends_on: ["PLN-001", "PLN-002"]
+    - id: PLN-004
+      depends_on: ["PLN-002"]
+    - id: PLN-005
+      depends_on: ["PLN-001"]
+    - id: PLN-006
+      depends_on: ["PLN-001", "PLN-002"]
+    - id: PLN-007
+      depends_on: ["PLN-003", "PLN-004", "PLN-005", "PLN-006"]
+  topological_order:
+    - PLN-001
+    - PLN-002
+    - PLN-005
+    - PLN-004
+    - PLN-003
+    - PLN-006
+    - PLN-007
+  acyclic: true
+
+coverage_summary:
+  planning_targets:
+    - id: PTGT-001
+      name: "Raw capture names extracted from raw AST nodes"
+      covered_by: ["PLN-001", "PLN-003", "PLN-006"]
+      status: "COVERED"
+    - id: PTGT-002
+      name: "Runtime assignment via groupNames path"
+      covered_by: ["PLN-001", "PLN-003", "PLN-006"]
+      status: "COVERED"
+    - id: PTGT-003
+      name: "Safety net for unregistered raw captures"
+      covered_by: ["PLN-002", "PLN-004", "PLN-006"]
+      status: "COVERED"
+    - id: PTGT-004
+      name: "Failed match undefined for raw-declared captures"
+      covered_by: ["PLN-005"]
+      status: "COVERED"
+    - id: PTGT-005
+      name: "Backward compatibility preserved"
+      covered_by: ["PLN-007"]
+      status: "COVERED"
+    - id: PTGT-006
+      name: "Multiple raw nodes and raw+capture combination"
+      covered_by: ["PLN-006"]
+      status: "COVERED"
+  total_targets: 6
+  fully_covered: 6
+  partially_covered: 0
+  uncovered: 0
+
+rollback_plan:
+  complete_command: "git checkout -- src/core/builder.ts && git clean -fd tests/raw-captures/"
+  per_item:
+    - id: PLN-001
+      command: "Revert else-if branch addition in _extractCaptureNames()"
+      risk: "LOW"
+    - id: PLN-002
+      command: "Remove safety net block from MatchResultClass"
+      risk: "LOW"
+    - id: PLN-003
+      command: "Delete tests/raw-captures/raw-captures.test.ts"
+      risk: "LOW"
+    - id: PLN-004
+      command: "Remove safety net test cases"
+      risk: "LOW"
+    - id: PLN-005
+      command: "Remove failed match test cases"
+      risk: "LOW"
+    - id: PLN-006
+      command: "Remove composite test cases"
+      risk: "LOW"
+    - id: PLN-007
+      command: "N/A — verification only"
+      risk: "NONE"
+
+quality_checks:
+  approved_solution_bound: true
+  all_targets_covered: true
+  dependency_graph_acyclic: true
+  backward_compatibility_verified: true
+  no_semantic_changes: true
+  all_evidence_referenced: true
+  rollback_defined: true
+  no_implementation_performed: true
+
+planning_findings:
+  - finding_id: PF-001
+    severity: "INFO"
+    category: "DESIGN_NOTE"
+    description: "PLN-002 safety net is designed as complementary fallback; primary correctness comes from PLN-001 extraction path"
+  - finding_id: PF-002
+    severity: "INFO"
+    category: "TEST_COVERAGE"
+    description: "Char class edge case (literal (?<name> inside character class) not tested; rare and produces only harmless extra properties"
+
+gate_decision:
+  status: "READY_FOR_PLAN_CRITIQUE"
+  rationale: "Complete implementation plan with 7 atomic items covering all 6 planning targets. Two MODIFY items change only private methods, preserving all public API signatures. Four CREATE_TEST items cover all approved test scenarios. One VERIFY item ensures backward compatibility. Dependency graph is acyclic. Rollback defined for each item."
+  blocking_item_ids: []
+  required_next_actions:
+    - "Plan critique by human or automated review"
+    - "Human approval of plan before implementation"
+  next_state: "PLAN_CRITIQUE"

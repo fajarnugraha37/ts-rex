@@ -1,0 +1,123 @@
+metadata:
+  design_id: "SDES-PROJ-001"
+  version: "1.0.0"
+  status: "COMPLETE"
+  created_at: "2026-07-21T17:00:00Z"
+  updated_at: "2026-07-21T17:00:00Z"
+  author_agent: "solution-design-skill"
+  language: "en"
+
+source_model:
+  modeling_id: "MODEL-PROJ-001"
+  model_version: "1.0.0"
+  critique_run_id: "MCRIT-PROJ-001"
+  critique_gate_status: "READY_FOR_CHANGE_OPTIONS"
+
+artifact_files:
+  options:
+    path: ".t-think/PROJ-001/06-solution-options.md"
+    format: "MARKDOWN"
+    record_count: 4
+  coverage_matrix:
+    path: ".t-think/PROJ-001/06a-solution-output.yaml"
+    format: "YAML"
+    record_count: 6
+  decision_record:
+    path: "NONE"
+    format: "YAML"
+    record_count: 0
+  dominance_proof:
+    path: "NONE"
+    format: "YAML"
+    record_count: 0
+  report:
+    path: ".t-think/PROJ-001/06-solution-options.md"
+    format: "MARKDOWN"
+    record_count: 1
+
+design_summary:
+  total_options: 4
+  viable_options: 3
+  conditionally_viable_options: 1
+  eliminated_options: 0
+  required_targets: 6
+  single_option_mode: false
+
+coverage_summary:
+  total_rows: 6
+  full_rows: 4
+  partial_rows: 2
+  none_rows: 0
+  targets_with_at_least_one_full_option: 6
+  uncovered_target_ids: []
+
+distinctness_summary:
+  materially_distinct: true
+  duplicate_option_pairs: []
+  dimensions_used:
+    - "enforcement_boundary"
+    - "source_of_truth"
+    - "failure_semantics"
+    - "compatibility_strategy"
+    - "residual_risk_profile"
+    - "consistency_guarantee"
+
+assumption_summary:
+  all_assumptions_explicit: true
+  blocking_assumption_ids: []
+  nonblocking_assumption_ids:
+    - "ASM-OPT-A1"
+    - "ASM-OPT-A2"
+    - "ASM-OPT-B1"
+    - "ASM-OPT-B2"
+    - "ASM-OPT-B3"
+    - "ASM-OPT-C1"
+    - "ASM-OPT-D1"
+    - "ASM-OPT-D2"
+    - "ASM-OPT-D3"
+
+risk_summary:
+  all_options_have_residual_risks: true
+  critical_risk_ids: []
+  human_acceptance_required_ids:
+    - "RSK-OPT-B1"
+    - "RSK-OPT-B2"
+    - "RSK-OPT-D1"
+    - "RSK-OPT-D2"
+    - "RSK-OPT-D3"
+    - "RSK-OPT-D4"
+
+recommendation:
+  recommended_option_id: "OPT-A"
+  binding: false
+  rationale: "Option A requires the smallest code change (one private method), follows existing data flow, preserves type safety, and handles failed match correctly. The false positive risk is acceptable because literal (?<name>) inside character classes is exceedingly rare and produces harmless extra properties."
+  confidence: "HIGH"
+  limitations:
+    - "False positive risk for literal (?<name>) in character classes (exceedingly rare)"
+    - "Parsing overhead per compile() call (negligible for typical usage)"
+
+quality_checks:
+  references_valid: true
+  coverage_complete: true
+  meaningful_alternatives: true
+  decision_dimensions_explicit: true
+  assumptions_explicit: true
+  risks_explicit: true
+  compatibility_explicit: true
+  verification_explicit: true
+  recommendation_nonbinding: true
+  no_approved_decision: true
+
+gate_decision:
+  status: "READY_FOR_SOLUTION_CRITIQUE"
+  rationale: "Four materially distinct solution options have been designed. Each addresses the confirmed gap (BG-01) with a different enforcement boundary, mechanism, and risk profile. All options satisfy constraints with minor caveats. Non-binding recommendation: Option A. Package includes coverage matrix, comparison, trade-offs, verification strategies, and residual risks."
+  blocking_target_ids: []
+  blocking_assumption_ids: []
+  required_next_actions:
+    - "Human critique and selection of solution option"
+  next_state: "SOLUTION_CRITIQUE"
+
+limitations:
+  - "ES target version not verified (affects Option D viability)"
+  - "No dominance proof needed (multiple viable options)"
+  - "False positive frequency in raw strings is unknown (no codebase audit)"
